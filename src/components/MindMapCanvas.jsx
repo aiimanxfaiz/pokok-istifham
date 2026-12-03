@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2 } from 'lucide-react'
 import { NODES, WORLD, getChildren } from '../data/istifhamData'
 
+// Garisan penuh dari pusat parent ke pusat child (tak dipendekkan).
 function bezierPath(p, c) {
   const dx = c.x - p.x
   const dy = c.y - p.y
