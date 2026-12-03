@@ -158,6 +158,20 @@ const PATHS = {
       <path d="M9 14c1 1 2 1.3 3 1.3s2-.3 3-1.3" />
     </>
   ),
+  belittle: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8" />
+      <path d="M8.5 13.5L12 17l3.5-3.5" />
+    </>
+  ),
+  dread: (
+    <>
+      <path d="M12 3L2.5 19.5h19L12 3z" />
+      <path d="M12 9.5v4.5" />
+      <circle cx="12" cy="16.8" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
   distant: (
     <>
       <path d="M3 18l6-7 4 4 4-5 4 8H3z" />
