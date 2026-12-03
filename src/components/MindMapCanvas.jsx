@@ -5,11 +5,26 @@ import { NODES, WORLD, getChildren } from '../data/istifhamData'
 function bezierPath(p, c) {
   const dx = c.x - p.x
   const dy = c.y - p.y
-  const cx1 = p.x + dx * 0.45
-  const cy1 = p.y + dy * 0.05
-  const cx2 = p.x + dx * 0.55
-  const cy2 = c.y - dy * 0.05
-  return `M ${p.x} ${p.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${c.x} ${c.y}`
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
+  // Trim hujung supaya garisan berhenti di tepi kad (bukan di tengah),
+  // elak garisan nampak "tembus" melalui kad glass yang translucent.
+  // Jangan trim lebih daripada jarak; kalau pendek, guna separuh jarak sahaja.
+  const maxGap = len * 0.38
+  const startGap = Math.min(46, maxGap)
+  const endGap = Math.min(52, maxGap)
+  const sx = p.x + ux * startGap
+  const sy = p.y + uy * startGap
+  const ex = c.x - ux * endGap
+  const ey = c.y - uy * endGap
+  const cdx = ex - sx
+  const cdy = ey - sy
+  const cx1 = sx + cdx * 0.45
+  const cy1 = sy + cdy * 0.05
+  const cx2 = sx + cdx * 0.55
+  const cy2 = ey - cdy * 0.05
+  return `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${ex} ${ey}`
 }
 
 function branchStyle(node) {

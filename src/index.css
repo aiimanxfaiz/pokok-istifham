@@ -233,20 +233,24 @@ body {
 }
 
 .mm-branch {
-  /* pathLength={1} pada <path> → panjang dinormalisasi ke 1,
-     jadi dasharray 1 + dashoffset 1 = garisan tersembunyi penuh. */
+  /* pathLength={1} pada <path> → panjang dinormalisasi ke 1.
+     dasharray 1 + dashoffset 1 = garisan tersembunyi 100%.
+     visibility:hidden pastikan TIADA satu px pon nampak sebelum is-shown
+     (opacity/dash sahaja kadang masih render hujung dash). */
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
+  visibility: hidden;
   opacity: 0;
-  /* Delay supaya nod muncul dulu, barulah dahan "tumbuh" keluar. */
-  transition:
-    stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
-    opacity 0.25s ease 0.25s;
 }
 
 .mm-branch.is-shown {
+  visibility: visible;
   stroke-dashoffset: 0;
   opacity: 1;
+  /* Nod muncul dulu (border/scale 0.35s), barulah dahan tumbuh keluar. */
+  transition:
+    stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.35s,
+    opacity 0.25s ease 0.35s;
 }
 
 /* ---------- Nodes ---------- */
