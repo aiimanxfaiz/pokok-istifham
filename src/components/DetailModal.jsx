@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Volume2, X } from 'lucide-react'
 import { NodeIcon } from './NodeIcon'
 
-export function DetailModal({ node, onClose, onSpeak, speaking }) {
+export function DetailModal({ node, onClose, onSpeak, speaking, ttsError }) {
   return (
     <AnimatePresence>
       {node && (
@@ -56,6 +56,7 @@ export function DetailModal({ node, onClose, onSpeak, speaking }) {
               </div>
               <p className="arabic modal-example__ar">{node.exampleAr}</p>
               <p className="modal-example__ms">{`"${node.exampleMs}"`}</p>
+              {ttsError && <p className="modal-example__err">{ttsError}</p>}
             </div>
           </motion.div>
         </motion.div>

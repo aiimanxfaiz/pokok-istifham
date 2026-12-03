@@ -40,7 +40,7 @@ export default function App() {
   const volWrapRef = useRef(null)
   const lastVolRef = useRef(0.35)
 
-  const { speak, stop: speakStop, speakingId } = useTextToSpeech()
+  const { speak, stop: speakStop, speakingId, error: ttsError } = useTextToSpeech()
   const { playGrow, start, stop, toggle, loadCustom, playing, title, volume, setVolume } =
     useChime(Boolean(speakingId))
   const fileRef = useRef(null)
@@ -111,7 +111,7 @@ export default function App() {
       // Leaf -> buka modal + auto TTS
       if (node.type === 'leaf') {
         setModalNode(node)
-        speak(node.exampleAr, node.id)
+        speak(node.exampleAr, node.id, `ex-${node.id}`)
         return
       }
 
@@ -172,7 +172,7 @@ export default function App() {
   // Butang 🔊 pada kad nod — baca perkataan Arab sahaja.
   const handleSpeakWord = useCallback(
     (node) => {
-      speak(node.arabic, node.id)
+      speak(node.arabic, node.id, `word-${node.id}`)
     },
     [speak],
   )
@@ -218,7 +218,7 @@ export default function App() {
 
   const handleSpeak = useCallback(
     (node) => {
-      speak(node.exampleAr, node.id)
+      speak(node.exampleAr, node.id, `ex-${node.id}`)
     },
     [speak],
   )
@@ -361,6 +361,7 @@ export default function App() {
         }}
         onSpeak={handleSpeak}
         speaking={modalNode ? speakingId === modalNode.id : false}
+        ttsError={ttsError}
       />
     </div>
   )
