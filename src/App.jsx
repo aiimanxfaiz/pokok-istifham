@@ -8,6 +8,9 @@ import {
   Plus,
   RotateCcw,
   Upload,
+  Volume1,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { MindMapCanvas } from './components/MindMapCanvas'
 import { DetailModal } from './components/DetailModal'
@@ -32,11 +35,34 @@ export default function App() {
   const [zoomLevel, setZoomLevel] = useState(1)
   const [pendingPan, setPendingPan] = useState(null)
   const [pendingPanNode, setPendingPanNode] = useState(null)
+  const [volOpen, setVolOpen] = useState(false)
   const viewRef = useRef({})
+  const volWrapRef = useRef(null)
+  const lastVolRef = useRef(0.35)
 
-  const { playGrow, start, stop, toggle, loadCustom, playing, title } = useChime()
   const { speak, stop: speakStop, speakingId } = useTextToSpeech()
+  const { playGrow, start, stop, toggle, loadCustom, playing, title, volume, setVolume } =
+    useChime(Boolean(speakingId))
   const fileRef = useRef(null)
+
+  useEffect(() => {
+    if (!volOpen) return
+    const onDown = (e) => {
+      if (!volWrapRef.current?.contains(e.target)) setVolOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown)
+    return () => window.removeEventListener('pointerdown', onDown)
+  }, [volOpen])
+
+  const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
+  const toggleMute = () => {
+    if (volume > 0) {
+      lastVolRef.current = volume
+      setVolume(0)
+    } else {
+      setVolume(lastVolRef.current || 0.35)
+    }
+  }
 
   // STABIL — jangan cipta arrow baru setiap render (punca reset ke root).
   const handleViewChange = useCallback((v) => setZoomLevel(v.scale), [])
@@ -97,7 +123,7 @@ export default function App() {
         revealChild(node.id)
         playGrow()
         if (node.triggerMusic) {
-          start(`Lagu Latar: ${node.arabic}`)
+          start()
         }
         // Auto-pan deterministik: hantar ke effect di bawah (bukan setTimeout race)
         setPendingPan(node.id)
@@ -134,6 +160,7 @@ export default function App() {
       'tasdiq',
       'tasdiq_hamzah',
       'tasawwur',
+      'tas_hamzah',
       'tas_anna',
     ]
     const nextId = order.find((id) => !expanded.has(id))
@@ -266,8 +293,43 @@ export default function App() {
             )}
           </div>
           <p className="music-bar__sub">
-            {playing ? 'Sedang dimainkan…' : 'Main automatik bila tekan التصديق / التصور'}
+            {playing ? 'Sedang dimainkan…' : 'Tekan Play atau klik skrin untuk mula'}
           </p>
+        </div>
+        <div className="music-bar__vol" ref={volWrapRef}>
+          {volOpen && (
+            <div className="vol-popover" role="group" aria-label="Kawalan bunyi lagu latar">
+              <button
+                type="button"
+                className="vol-popover__mute"
+                onClick={toggleMute}
+                aria-label={volume === 0 ? 'Nyahbisu lagu' : 'Bisu lagu'}
+                title={volume === 0 ? 'Nyahbisu' : 'Bisu'}
+              >
+                <VolumeIcon size={14} />
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                className="vol-popover__slider"
+                aria-label="Tahap bunyi lagu latar"
+              />
+              <span className="vol-popover__pct">{Math.round(volume * 100)}%</span>
+            </div>
+          )}
+          <button
+            type="button"
+            className={`music-bar__volbtn ${volOpen ? 'is-open' : ''}`}
+            onClick={() => setVolOpen((v) => !v)}
+            aria-label="Laras bunyi lagu latar"
+            title={`Volume ${Math.round(volume * 100)}%`}
+          >
+            <VolumeIcon size={15} />
+          </button>
         </div>
         <button
           type="button"

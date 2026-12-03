@@ -1,14 +1,51 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-// Melodi latar ala oud (Maqam Hijaz) + bunyi tumbuh, guna Web Audio API.
-// Sokong upload MP3 sendiri.
-export function useChime() {
+const DEFAULT_AUDIO_SRC = `${import.meta.env.BASE_URL}audio/adawat-istifham.mp3`
+const DEFAULT_TITLE = 'Lagu Kata Tanya (أَدَوَاتُ الِاسْتِفْهَام)'
+const VOLUME_STORAGE_KEY = 'pokok-istifham-volume-v1'
+const DEFAULT_VOLUME = 0.35
+
+function loadVolume() {
+  try {
+    const raw = localStorage.getItem(VOLUME_STORAGE_KEY)
+    if (raw === null) return DEFAULT_VOLUME
+    const n = Number(raw)
+    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : DEFAULT_VOLUME
+  } catch {
+    return DEFAULT_VOLUME
+  }
+}
+
+// Lagu latar MP3 rasmi (adawat-istifham.mp3) + kawalan volume + auto-ducking semasa TTS.
+// Cuba autoplay semasa web dibuka; jika disekat browser, mula pada sentuhan/klik pertama.
+export function useChime(ducked = false) {
   const [playing, setPlaying] = useState(false)
-  const [title, setTitle] = useState('Lagu Latar Tasdiq & Tasawwur')
+  const [title, setTitle] = useState(DEFAULT_TITLE)
+  const [volume, setVolumeState] = useState(loadVolume)
   const ctxRef = useRef(null)
-  const intervalRef = useRef(null)
-  const stepRef = useRef(0)
-  const customRef = useRef(null)
+  const audioRef = useRef(null)
+  const customUrlRef = useRef(null)
+  const userPausedRef = useRef(false)
+  const volumeRef = useRef(volume)
+  const duckedRef = useRef(ducked)
+
+  useEffect(() => {
+    volumeRef.current = volume
+    duckedRef.current = ducked
+    if (audioRef.current) {
+      audioRef.current.volume = ducked ? Math.min(volume, 0.08) : volume
+    }
+  }, [volume, ducked])
+
+  const setVolume = useCallback((next) => {
+    const clamped = Math.min(1, Math.max(0, Number(next) || 0))
+    setVolumeState(clamped)
+    try {
+      localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped))
+    } catch {
+      /* ignore */
+    }
+  }, [])
 
   const getCtx = useCallback(() => {
     if (typeof window === 'undefined') return null
@@ -20,6 +57,71 @@ export function useChime() {
     if (ctxRef.current.state === 'suspended') ctxRef.current.resume()
     return ctxRef.current
   }, [])
+
+  const getAudio = useCallback(() => {
+    if (typeof window === 'undefined') return null
+    if (!audioRef.current) {
+      const audio = new Audio(DEFAULT_AUDIO_SRC)
+      audio.loop = true
+      audio.preload = 'auto'
+      audio.volume = duckedRef.current ? Math.min(volumeRef.current, 0.08) : volumeRef.current
+      audioRef.current = audio
+    }
+    return audioRef.current
+  }, [])
+
+  useEffect(() => {
+    const audio = getAudio()
+    if (!audio) return
+
+    let unlocked = false
+    const cleanupListeners = () => {
+      window.removeEventListener('pointerdown', onFirstGesture)
+      window.removeEventListener('keydown', onFirstGesture)
+    }
+
+    const tryPlay = () => {
+      if (userPausedRef.current) return
+      audio
+        .play()
+        .then(() => {
+          if (userPausedRef.current) {
+            audio.pause()
+            return
+          }
+          unlocked = true
+          setPlaying(true)
+          cleanupListeners()
+        })
+        .catch(() => {
+          setPlaying(false)
+        })
+    }
+
+    const onFirstGesture = () => {
+      if (!unlocked && !userPausedRef.current) {
+        tryPlay()
+      } else {
+        cleanupListeners()
+      }
+    }
+
+    window.addEventListener('pointerdown', onFirstGesture, { passive: true })
+    window.addEventListener('keydown', onFirstGesture, { passive: true })
+    tryPlay()
+
+    return () => {
+      cleanupListeners()
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current = null
+      }
+      if (customUrlRef.current) {
+        URL.revokeObjectURL(customUrlRef.current)
+        customUrlRef.current = null
+      }
+    }
+  }, [getAudio])
 
   // Bunyi petikan lembut bila dahan tumbuh
   const playGrow = useCallback(() => {
@@ -40,85 +142,57 @@ export function useChime() {
     })
   }, [getCtx])
 
-  const playOudNote = useCallback(
-    (freq, duration = 0.55) => {
-      const ctx = ctxRef.current
-      if (!ctx) return
-      const now = ctx.currentTime
-      const osc = ctx.createOscillator()
-      const osc2 = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'triangle'
-      osc2.type = 'sine'
-      osc.frequency.setValueAtTime(freq, now)
-      osc2.frequency.setValueAtTime(freq * 2, now)
-      gain.gain.setValueAtTime(0.001, now)
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.03)
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration)
-      osc.connect(gain)
-      osc2.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(now)
-      osc2.start(now)
-      osc.stop(now + duration + 0.02)
-      osc2.stop(now + duration + 0.02)
-    },
-    [],
-  )
-
   const start = useCallback(
     (label) => {
-      const ctx = getCtx()
-      if (!ctx) return
-      if (label) setTitle(label)
+      const audio = getAudio()
+      if (!audio) return
+      userPausedRef.current = false
+      if (label && !customUrlRef.current) setTitle(label)
 
-      if (customRef.current) {
-        customRef.current.play().catch(() => {})
-        setPlaying(true)
-        return
-      }
-
-      if (playing) return
-      setPlaying(true)
-
-      const melody = [
-        293.66, 311.13, 369.99, 392.0, 440.0, 392.0, 369.99, 311.13, 293.66, 440.0, 466.16, 523.25,
-        466.16, 440.0, 392.0, 369.99,
-      ]
-      const tick = () => {
-        playOudNote(melody[stepRef.current++ % melody.length], 0.52)
-      }
-      tick()
-      intervalRef.current = setInterval(tick, 420)
+      audio
+        .play()
+        .then(() => setPlaying(true))
+        .catch(() => setPlaying(false))
     },
-    [getCtx, playOudNote, playing],
+    [getAudio],
   )
 
   const stop = useCallback(() => {
+    userPausedRef.current = true
     setPlaying(false)
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
+    if (audioRef.current) {
+      audioRef.current.pause()
     }
-    if (customRef.current) customRef.current.pause()
   }, [])
 
   const toggle = useCallback(() => {
-    if (playing || (customRef.current && !customRef.current.paused)) stop()
+    const audio = getAudio()
+    if (audio && !audio.paused) stop()
     else start()
-  }, [playing, start, stop])
+  }, [getAudio, start, stop])
 
   const loadCustom = useCallback(
     (file) => {
       if (!file) return
-      stop()
+      const audio = getAudio()
+      if (!audio) return
+      userPausedRef.current = false
+      audio.pause()
+      if (customUrlRef.current) {
+        URL.revokeObjectURL(customUrlRef.current)
+      }
       const url = URL.createObjectURL(file)
-      customRef.current = new Audio(url)
-      customRef.current.loop = true
-      start(file.name)
+      customUrlRef.current = url
+      audio.src = url
+      audio.load()
+      setTitle(file.name)
+      audio
+        .play()
+        .then(() => setPlaying(true))
+        .catch(() => setPlaying(false))
     },
-    [start, stop],
+    [getAudio],
   )
 
-  return { playGrow, start, stop, toggle, loadCustom, playing, title }
+  return { playGrow, start, stop, toggle, loadCustom, playing, title, volume, setVolume }
 }
