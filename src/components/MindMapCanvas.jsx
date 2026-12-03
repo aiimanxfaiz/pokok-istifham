@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2 } from 'lucide-react'
 import { NODES, WORLD, getChildren } from '../data/istifhamData'
+import { NodeIcon } from './NodeIcon'
 
 // Garisan penuh dari pusat parent ke pusat child (tak dipendekkan).
 function bezierPath(p, c) {
@@ -15,7 +16,7 @@ function bezierPath(p, c) {
 
 function branchStyle(node) {
   if (node.level === 1) return { stroke: '#1B4332', width: 5 }
-  if (node.level === 2 && node.type === 'subbranch') return { stroke: '#2D6A4F', width: 3.5 }
+  if (node.parentId === 'adawat') return { stroke: '#2D6A4F', width: 3.5 }
   return { stroke: '#D4A373', width: 2.5 }
 }
 
@@ -404,7 +405,12 @@ function NodeBody({ node, speaking, onSpeakWord }) {
   if (node.type === 'branch') {
     return (
       <div className="node-branch">
-        <SpeakButton speaking={speaking} onClick={onSpeakWord} />
+        <div className="node-card__top">
+          <span className="node-icon">
+            <NodeIcon name={node.icon} size={13} />
+          </span>
+          <SpeakButton speaking={speaking} onClick={onSpeakWord} />
+        </div>
         <div className="arabic node-branch__arabic">{node.arabic}</div>
         <div className="node-branch__malay">{node.malay}</div>
         <div className="node-branch__tag">Tekan untuk buka</div>
@@ -414,16 +420,28 @@ function NodeBody({ node, speaking, onSpeakWord }) {
   if (node.type === 'subbranch') {
     return (
       <div className="node-sub">
-        <SpeakButton speaking={speaking} onClick={onSpeakWord} />
+        <div className="node-card__top">
+          <span className="node-icon node-icon--sub">
+            <NodeIcon name={node.icon} size={13} />
+          </span>
+          <SpeakButton speaking={speaking} onClick={onSpeakWord} />
+        </div>
         <div className="arabic node-sub__arabic">{node.arabic}</div>
         <div className="node-sub__malay">{node.malay}</div>
-        <div className="node-sub__tag">Tekan + Lagu</div>
+        <div className="node-sub__tag">
+          {node.triggerMusic ? 'Tekan + Lagu' : 'Tekan untuk buka'}
+        </div>
       </div>
     )
   }
   return (
     <div className="node-leaf">
-      <SpeakButton speaking={speaking} onClick={onSpeakWord} />
+      <div className="node-card__top">
+        <span className="node-icon node-icon--leaf">
+          <NodeIcon name={node.icon} size={13} />
+        </span>
+        <SpeakButton speaking={speaking} onClick={onSpeakWord} />
+      </div>
       <div className="arabic node-leaf__arabic">{node.arabic}</div>
       <div className="node-leaf__malay">{node.malay}</div>
       <div className="node-leaf__ex">

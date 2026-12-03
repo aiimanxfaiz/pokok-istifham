@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { MindMapCanvas } from './components/MindMapCanvas'
 import { DetailModal } from './components/DetailModal'
-import { NODES, getChildren } from './data/istifhamData'
+import { NODES, WORLD, getChildren } from './data/istifhamData'
 import { useChime } from './hooks/useChime'
 import { useTextToSpeech } from './hooks/useTextToSpeech'
 
@@ -126,7 +126,16 @@ export default function App() {
 
   // Tap kanvas kosong → buka node seterusnya ikut urutan (stop di hujung).
   const follow = useCallback(() => {
-    const order = ['root', 'adawat', 'aghrad', 'tasdiq', 'tasawwur']
+    const order = [
+      'root',
+      'adawat',
+      'aghrad',
+      'agh_inkar',
+      'tasdiq',
+      'tasdiq_hamzah',
+      'tasawwur',
+      'tas_anna',
+    ]
     const nextId = order.find((id) => !expanded.has(id))
     if (!nextId) return
     const node = NODES.find((n) => n.id === nextId)
@@ -154,8 +163,8 @@ export default function App() {
     viewRef.current.setView?.(
       {
         scale,
-        x: (w - 2600 * scale) / 2,
-        y: (h - 1800 * scale) / 2 + 20,
+        x: (w - WORLD.width * scale) / 2,
+        y: (h - WORLD.height * scale) / 2 + 20,
       },
       true,
     )

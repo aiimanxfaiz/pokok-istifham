@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Volume2, X } from 'lucide-react'
+import { NodeIcon } from './NodeIcon'
 
 export function DetailModal({ node, onClose, onSpeak, speaking }) {
   return (
@@ -19,16 +20,21 @@ export function DetailModal({ node, onClose, onSpeak, speaking }) {
             exit={{ scale: 0.92, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 26 }}
           >
-            <button type="button" className="modal-close" onClick={onClose} aria-label="Tutup">
-              <X size={16} />
-            </button>
+            <div className="modal-top">
+              <div className="modal-badge-row">
+                <span className="modal-icon">
+                  <NodeIcon name={node.icon} size={14} />
+                </span>
+                <span className="arabic modal-badge">{node.category || 'الاستفهام'}</span>
+              </div>
+              <button type="button" className="modal-close" onClick={onClose} aria-label="Tutup">
+                <X size={15} />
+              </button>
+            </div>
 
             <div className="modal-head">
-              <div>
-                <span className="modal-badge">{node.category || 'Al-Istifham'}</span>
-                <h2 className="arabic modal-arabic">{node.arabic}</h2>
-                <p className="modal-malay">{node.malay}</p>
-              </div>
+              <h2 className="arabic modal-arabic">{node.arabic}</h2>
+              <p className="modal-malay">{node.malay}</p>
             </div>
 
             <div className="modal-desc">
@@ -38,17 +44,17 @@ export function DetailModal({ node, onClose, onSpeak, speaking }) {
 
             <div className="modal-example">
               <div className="modal-example__head">
-                <span className="modal-example__label">Contoh Ayat (Tekan untuk dengar)</span>
+                <span className="modal-example__label">Contoh Ayat</span>
                 <button
                   type="button"
                   className={`modal-speak ${speaking ? 'is-speaking' : ''}`}
                   onClick={() => onSpeak(node)}
                 >
-                  <Volume2 size={15} />
+                  <Volume2 size={14} />
                   <span>{speaking ? 'Sedang Membaca…' : 'Dengar Suara'}</span>
                 </button>
               </div>
-              <p className="arabic modal-example__ar">{`«${node.exampleAr}»`}</p>
+              <p className="arabic modal-example__ar">{node.exampleAr}</p>
               <p className="modal-example__ms">{`"${node.exampleMs}"`}</p>
             </div>
           </motion.div>
