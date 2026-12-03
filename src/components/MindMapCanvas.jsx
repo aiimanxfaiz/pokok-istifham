@@ -2,22 +2,41 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2 } from 'lucide-react'
 import { NODES, WORLD, getChildren } from '../data/istifhamData'
 
-function bezierPath(p, c) {
-  const dx = c.x - p.x
-  const dy = c.y - p.y
+// Setengah saiz kad (lebar/tinggi) dalam px, ikut jenis nod.
+// root = bulatan 11rem; branch/sub 11rem lebar; leaf 9.5rem lebar.
+const CARD_HALF = {
+  root: 88,
+  branch: 88,
+  subbranch: 88,
+  leaf: 76,
+}
+
+// Jarak dari pusat kad ke tepi kotak sepanjang arah (ux,uy) — ray-box intersection.
+function edgeDistance(node, ux, uy) {
+  const half = CARD_HALF[node.type] ?? 88
+  const tx = ux !== 0 ? half / Math.abs(ux) : Infinity
+  const ty = uy !== 0 ? half / Math.abs(uy) : Infinity
+  return Math.min(tx, ty)
+}
+
+function bezierPath(parent, child) {
+  const dx = child.x - parent.x
+  const dy = child.y - parent.y
   const len = Math.hypot(dx, dy) || 1
   const ux = dx / len
   const uy = dy / len
-  // Trim hujung supaya garisan berhenti di tepi kad (bukan di tengah),
-  // elak garisan nampak "tembus" melalui kad glass yang translucent.
-  // Jangan trim lebih daripada jarak; kalau pendek, guna separuh jarak sahaja.
-  const maxGap = len * 0.38
-  const startGap = Math.min(46, maxGap)
-  const endGap = Math.min(52, maxGap)
-  const sx = p.x + ux * startGap
-  const sy = p.y + uy * startGap
-  const ex = c.x - ux * endGap
-  const ey = c.y - uy * endGap
+
+  // Trim hujung supaya garisan berhenti DI LUAR kad (bukan di dalam).
+  // Kira jarak ke tepi kad ikut arah garisan + buffer kecil.
+  const BUFFER = 10
+  const maxGap = len * 0.45 // jangan lebih separuh jarak (dahan pendek)
+  const startGap = Math.min(edgeDistance(parent, ux, uy) + BUFFER, maxGap)
+  const endGap = Math.min(edgeDistance(child, -ux, -uy) + BUFFER, maxGap)
+
+  const sx = parent.x + ux * startGap
+  const sy = parent.y + uy * startGap
+  const ex = child.x - ux * endGap
+  const ey = child.y - uy * endGap
   const cdx = ex - sx
   const cdy = ey - sy
   const cx1 = sx + cdx * 0.45
